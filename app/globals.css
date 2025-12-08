@@ -2,7 +2,37 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --background: 0 0% 0%;
+  --foreground: 0 0% 98%;
+}
+
 body {
-  background: #000;
-  color: #fff;
+  color: hsl(var(--foreground));
+  background: hsl(var(--background));
+  min-height: 100vh;
+  /* Subtle Noise Texture for high-end feel */
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.05'/%3E%3C/svg%3E");
+}
+
+/* Smooth Utilities */
+@layer utilities {
+  .glass-panel {
+    @apply bg-zinc-900/40 backdrop-blur-xl border border-white/5;
+  }
+  .input-field {
+    @apply w-full bg-black/40 border border-white/10 rounded-lg px-4 py-3 text-sm text-white placeholder-zinc-600 focus:border-indigo-500/50 focus:ring-1 focus:ring-indigo-500/50 outline-none transition-all duration-200;
+  }
+  .btn-primary {
+    @apply bg-white text-black hover:bg-zinc-200 font-medium px-4 py-2 rounded-lg transition-all text-sm flex items-center justify-center gap-2;
+  }
+  .btn-ghost {
+    @apply text-zinc-400 hover:text-white hover:bg-white/5 px-4 py-2 rounded-lg transition-all text-sm;
+  }
+  
+  /* Animation Utilities */
+  .animate-in {
+    animation-duration: 200ms;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
 }
