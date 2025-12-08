@@ -1,22 +1,7 @@
-import type { Metadata } from "next";
-import { Inter } from "next/font/google";
 import "./globals.css";
 
-const inter = Inter({ subsets: ["latin"] });
-
-export const metadata: Metadata = {
-  title: "Link Shortener",
-  description: "Internal URL shortener",
-};
-
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
-  return (
-    <html lang="en">
-      <body className={inter.className}>{children}</body>
-    </html>
-  );
-}
+### Summary of what to do:
+1.  Move `postcss.config.js` and `tailwind.config.ts` to the **Root Folder** if they are inside `app/`.
+2.  Update `package.json` with the code above.
+3.  Update `tailwind.config.ts` with the code above.
+4.  Commit changes. Vercel will redeploy.
