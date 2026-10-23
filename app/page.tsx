@@ -1,10 +1,23 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-// IMPORTING THE BACKEND LOGIC
+import { useState, useEffect, useMemo } from 'react';
 import { getLinks, createLink, deleteLink, updateLink, LinkData } from './actions';
-// IMPORTING ICONS
-import { Link as LinkIcon, Plus, Trash2, Edit2, LogOut, Lock, Search, Copy, Check, X } from 'lucide-react';
+import { 
+  Link2, 
+  Plus, 
+  Trash2, 
+  Edit3, 
+  LogOut, 
+  Lock, 
+  Search, 
+  Copy, 
+  Check, 
+  X, 
+  ExternalLink,
+  MousePointerClick,
+  TrendingUp,
+  BarChart2
+} from 'lucide-react';
 
 const CREDENTIALS = { username: 'pratheek', password: 'adminpratheek' };
 
@@ -12,47 +25,59 @@ export default function AdminDashboard() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  
+  const [loginError, setLoginError] = useState('');
+
   const [links, setLinks] = useState<LinkData[]>([]);
-  const [filteredLinks, setFilteredLinks] = useState<LinkData[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(false);
+
+  // Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editMode, setEditMode] = useState<LinkData | null>(null);
   const [formData, setFormData] = useState({ url: '', slug: '' });
-  const [copied, setCopied] = useState<string | null>(null);
+  const [formError, setFormError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // --- LOGIN FUNCTION ---
+  const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
+
+  // Login handler
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
     if (username === CREDENTIALS.username && password === CREDENTIALS.password) {
       setIsAuthenticated(true);
+      setLoginError('');
       fetchData();
     } else {
-      alert('Wrong Password');
+      setLoginError('Invalid username or password');
     }
   };
 
-  // --- DATABASE FUNCTIONS ---
+  // Fetch Links from Database
   async function fetchData() {
     setLoading(true);
     const result = await getLinks();
     if (result.success) {
       setLinks(result.data);
-      setFilteredLinks(result.data);
     }
     setLoading(false);
   }
 
+  // Handle Form Submission
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const data = new FormData();
-    data.append('url', formData.url);
-    data.append('slug', formData.slug);
+    setIsSubmitting(true);
+    setFormError('');
 
-    const result = editMode 
-      ? await updateLink(editMode.id, formData.url, formData.slug)
+    const trimmedSlug = formData.slug.trim().replace(/[^a-zA-Z0-9-_]/g, '-');
+    const data = new FormData();
+    data.append('url', formData.url.trim());
+    data.append('slug', trimmedSlug);
+
+    const result = editMode
+      ? await updateLink(editMode.id, formData.url.trim(), trimmedSlug)
       : await createLink(data);
+
+    setIsSubmitting(false);
 
     if (result.success) {
       setIsModalOpen(false);
@@ -60,51 +85,91 @@ export default function AdminDashboard() {
       setEditMode(null);
       fetchData();
     } else {
-      alert(result.error);
+      setFormError(result.error || 'Failed to save link');
     }
   }
 
+  // Delete Link
   async function handleDelete(id: number) {
-    if (confirm('Delete this link?')) {
+    if (confirm('Are you sure you want to delete this link?')) {
       await deleteLink(id);
       fetchData();
     }
   }
 
-  // --- SEARCH FILTER ---
-  useEffect(() => {
-    const term = searchQuery.toLowerCase();
-    setFilteredLinks(links.filter(l => l.slug.includes(term) || l.url.includes(term)));
+  // Filter links based on search
+  const filteredLinks = useMemo(() => {
+    const term = searchQuery.toLowerCase().trim();
+    if (!term) return links;
+    return links.filter(l => 
+      l.slug.toLowerCase().includes(term) || 
+      l.url.toLowerCase().includes(term)
+    );
   }, [searchQuery, links]);
 
-  // ============================================
-  // HTML STARTS HERE
-  // ============================================
-  
-  // 1. LOGIN SCREEN HTML
+  // Total statistics
+  const totalVisits = useMemo(() => {
+    return links.reduce((acc, curr) => acc + (curr.visits || 0), 0);
+  }, [links]);
+
+  const copyToClipboard = (slug: string) => {
+    const fullUrl = `link.pratheek.app/${slug}`;
+    navigator.clipboard.writeText(fullUrl);
+    setCopiedSlug(slug);
+    setTimeout(() => setCopiedSlug(null), 2000);
+  };
+
+  const openCreateModal = () => {
+    setEditMode(null);
+    setFormData({ url: '', slug: '' });
+    setFormError('');
+    setIsModalOpen(true);
+  };
+
+  const openEditModal = (link: LinkData) => {
+    setEditMode(link);
+    setFormData({ url: link.url, slug: link.slug });
+    setFormError('');
+    setIsModalOpen(true);
+  };
+
+  // --- 1. LOGIN SCREEN ---
   if (!isAuthenticated) {
     return (
-      <div className="login-container">
-        <div className="glass-card login-box">
-          <div style={{ marginBottom: 20 }}>
-            <Lock size={40} color="#6366f1" />
-            <h2 style={{ marginTop: 10 }}>Admin Login</h2>
+      <div className="login-screen">
+        <div className="login-card">
+          <div className="login-header-icon">
+            <Lock size={22} />
           </div>
+          <h2 className="login-title">Admin Access</h2>
+          <p className="login-sub">Sign in to manage your custom short links</p>
+
+          {loginError && <div className="alert-danger">{loginError}</div>}
+
           <form onSubmit={handleLogin}>
-            <input 
-              type="text" 
-              placeholder="Username" 
-              value={username} 
-              onChange={e => setUsername(e.target.value)} 
-            />
-            <input 
-              type="password" 
-              placeholder="Password" 
-              value={password} 
-              onChange={e => setPassword(e.target.value)} 
-            />
-            <button type="submit" className="btn btn-primary" style={{width: '100%'}}>
-              Login
+            <div className="form-group">
+              <input
+                type="text"
+                className="form-input"
+                placeholder="Username"
+                value={username}
+                onChange={e => setUsername(e.target.value)}
+                required
+                autoFocus
+              />
+            </div>
+            <div className="form-group">
+              <input
+                type="password"
+                className="form-input"
+                placeholder="Password"
+                value={password}
+                onChange={e => setPassword(e.target.value)}
+                required
+              />
+            </div>
+            <button type="submit" className="btn btn-primary" style={{ width: '100%' }}>
+              Continue
             </button>
           </form>
         </div>
@@ -112,111 +177,193 @@ export default function AdminDashboard() {
     );
   }
 
-  // 2. DASHBOARD HTML
+  // --- 2. MAIN DASHBOARD ---
   return (
-    <div className="container">
-      {/* NAVBAR */}
-      <div className="header">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 20, fontWeight: 'bold' }}>
-          <LinkIcon color="#6366f1" /> link.pratheek.app
+    <div className="app-wrapper">
+      {/* Navigation */}
+      <header className="top-nav">
+        <div className="brand">
+          <div className="brand-icon">
+            <Link2 size={18} />
+          </div>
+          <span className="brand-title">link.pratheek.app</span>
+          <span className="brand-badge">Dashboard</span>
         </div>
-        <button onClick={() => setIsAuthenticated(false)} className="btn btn-icon">
-          <LogOut size={16} /> Logout
-        </button>
-      </div>
 
-      {/* CONTROLS */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 20 }}>
-        <div style={{ position: 'relative', width: '60%' }}>
-          <Search size={16} style={{ position: 'absolute', left: 12, top: 14, color: '#888' }} />
-          <input 
-            placeholder="Search links..." 
+        <button 
+          onClick={() => setIsAuthenticated(false)} 
+          className="btn btn-secondary"
+          style={{ padding: '7px 12px', fontSize: '0.8rem' }}
+        >
+          <LogOut size={14} /> Logout
+        </button>
+      </header>
+
+      {/* Stats Summary Bar */}
+      <section className="stats-grid">
+        <div className="stat-card">
+          <div className="stat-label">Total Links</div>
+          <div className="stat-value">{links.length}</div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-label">Total Clicks</div>
+          <div className="stat-value">{totalVisits}</div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-label">Avg Clicks / Link</div>
+          <div className="stat-value">
+            {links.length > 0 ? (totalVisits / links.length).toFixed(1) : 0}
+          </div>
+        </div>
+      </section>
+
+      {/* Action Controls */}
+      <div className="controls-bar">
+        <div className="search-box">
+          <Search size={16} className="search-icon" />
+          <input
+            type="text"
+            className="search-input"
+            placeholder="Search links or slugs..."
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
-            style={{ paddingLeft: 35, marginBottom: 0 }}
           />
         </div>
-        <button 
-          onClick={() => { setEditMode(null); setFormData({url:'', slug:''}); setIsModalOpen(true); }}
-          className="btn btn-primary"
-        >
+
+        <button onClick={openCreateModal} className="btn btn-primary">
           <Plus size={16} /> New Link
         </button>
       </div>
 
-      {/* LINKS LIST */}
-      <div className="glass-card" style={{ padding: 0, overflow: 'hidden' }}>
+      {/* Links Display List */}
+      <main className="links-container">
         {loading ? (
-          <div style={{ padding: 20, textAlign: 'center', color: '#888' }}>Loading...</div>
-        ) : (
-          <div>
-            {filteredLinks.map(link => (
-              <div key={link.id} className="link-item">
-                <div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <span className="slug">/{link.slug}</span>
-                    <button 
-                      onClick={() => {
-                        navigator.clipboard.writeText(`link.pratheek.app/${link.slug}`);
-                        setCopied(link.slug);
-                        setTimeout(() => setCopied(null), 2000);
-                      }}
-                      className="btn-icon"
-                    >
-                      {copied === link.slug ? <Check size={14} color="#4ade80" /> : <Copy size={14} />}
-                    </button>
-                  </div>
-                  <div className="url">{link.url}</div>
-                </div>
-                
-                <div style={{ display: 'flex', alignItems: 'center', gap: 15 }}>
-                  <div style={{ textAlign: 'right' }}>
-                    <div style={{ fontWeight: 'bold', fontSize: 18 }}>{link.visits}</div>
-                    <div style={{ fontSize: 10, color: '#888' }}>CLICKS</div>
-                  </div>
-                  <button onClick={() => { setEditMode(link); setFormData({ url: link.url, slug: link.slug }); setIsModalOpen(true); }} className="btn-icon">
-                    <Edit2 size={16} />
-                  </button>
-                  <button onClick={() => handleDelete(link.id)} className="btn btn-danger" style={{ padding: 8 }}>
-                    <Trash2 size={16} />
-                  </button>
-                </div>
-              </div>
-            ))}
+          <div className="empty-box">Loading your links...</div>
+        ) : filteredLinks.length === 0 ? (
+          <div className="empty-box">
+            {searchQuery ? 'No links found matching your query.' : 'No short links created yet. Click "New Link" to get started.'}
           </div>
-        )}
-      </div>
+        ) : (
+          filteredLinks.map(link => (
+            <div key={link.id} className="link-card">
+              <div className="link-info">
+                <div className="link-head">
+                  <span className="link-slug">/{link.slug}</span>
+                  <button
+                    onClick={() => copyToClipboard(link.slug)}
+                    className="btn-ghost"
+                    title="Copy full short URL"
+                    style={{ padding: '4px 6px', borderRadius: '6px' }}
+                  >
+                    {copiedSlug === link.slug ? (
+                      <Check size={14} color="#10b981" />
+                    ) : (
+                      <Copy size={14} />
+                    )}
+                  </button>
+                </div>
 
-      {/* MODAL (POPUP) */}
-      {isModalOpen && (
-        <div style={{
-          position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
-          background: 'rgba(0,0,0,0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 999
-        }}>
-          <div className="glass-card" style={{ width: '90%', maxWidth: 500, background: '#111' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 20 }}>
-              <h3>{editMode ? 'Edit Link' : 'Create New Link'}</h3>
-              <button onClick={() => setIsModalOpen(false)} className="btn-icon"><X size={20}/></button>
+                <a
+                  href={link.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="link-target"
+                  title={link.url}
+                >
+                  <span>{link.url}</span>
+                  <ExternalLink size={12} style={{ flexShrink: 0 }} />
+                </a>
+              </div>
+
+              <div className="link-actions">
+                <div className="clicks-pill">
+                  <span className="clicks-count">{link.visits || 0}</span>
+                  <span className="clicks-label">Clicks</span>
+                </div>
+
+                <button
+                  onClick={() => openEditModal(link)}
+                  className="btn-ghost"
+                  title="Edit link"
+                >
+                  <Edit3 size={15} />
+                </button>
+
+                <button
+                  onClick={() => handleDelete(link.id)}
+                  className="btn-danger-ghost"
+                  title="Delete link"
+                >
+                  <Trash2 size={15} />
+                </button>
+              </div>
             </div>
-            
+          ))
+        )}
+      </main>
+
+      {/* Create / Edit Modal */}
+      {isModalOpen && (
+        <div className="modal-overlay" onClick={() => setIsModalOpen(false)}>
+          <div className="modal-content" onClick={e => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3 className="modal-title">{editMode ? 'Edit Short Link' : 'Create New Link'}</h3>
+              <button onClick={() => setIsModalOpen(false)} className="btn-ghost">
+                <X size={18} />
+              </button>
+            </div>
+
+            {formError && <div className="alert-danger">{formError}</div>}
+
             <form onSubmit={handleSubmit}>
-              <label style={{ fontSize: 12, color: '#888' }}>DESTINATION URL</label>
-              <input required type="url" value={formData.url} onChange={e => setFormData({...formData, url: e.target.value})} />
-              
-              <label style={{ fontSize: 12, color: '#888' }}>SHORT SLUG</label>
-              <div style={{ display: 'flex', alignItems: 'center', marginBottom: 20 }}>
-                <span style={{ color: '#666', marginRight: 10 }}>link.pratheek.app/</span>
-                <input 
-                  required 
-                  style={{ marginBottom: 0 }}
-                  value={formData.slug} 
-                  onChange={e => setFormData({...formData, slug: e.target.value.replace(/\s+/g, '-')})} 
+              <div className="form-group">
+                <label className="form-label">Destination URL</label>
+                <input
+                  required
+                  type="url"
+                  className="form-input"
+                  placeholder="https://example.com/very-long-url"
+                  value={formData.url}
+                  onChange={e => setFormData({ ...formData, url: e.target.value })}
                 />
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
-                <button type="button" onClick={() => setIsModalOpen(false)} className="btn btn-icon">Cancel</button>
-                <button type="submit" className="btn btn-primary">Save</button>
+              <div className="form-group">
+                <label className="form-label">Custom Slug</label>
+                <div className="slug-input-wrapper">
+                  <span className="slug-prefix">link.pratheek.app/</span>
+                  <input
+                    required
+                    type="text"
+                    className="form-input"
+                    placeholder="custom-slug"
+                    value={formData.slug}
+                    onChange={e =>
+                      setFormData({
+                        ...formData,
+                        slug: e.target.value.replace(/\s+/g, '-'),
+                      })
+                    }
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '24px' }}>
+                <button
+                  type="button"
+                  onClick={() => setIsModalOpen(false)}
+                  className="btn btn-secondary"
+                  disabled={isSubmitting}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="btn btn-primary"
+                  disabled={isSubmitting}
+                >
+                  {isSubmitting ? 'Saving...' : editMode ? 'Update Link' : 'Create Link'}
+                </button>
               </div>
             </form>
           </div>
