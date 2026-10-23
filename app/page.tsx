@@ -118,7 +118,7 @@ export default function AdminDashboard() {
       {/* NAVBAR */}
       <div className="header">
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 20, fontWeight: 'bold' }}>
-          <LinkIcon color="#6366f1" /> link.pratheek.shop
+          <LinkIcon color="#6366f1" /> link.pratheek.app
         </div>
         <button onClick={() => setIsAuthenticated(false)} className="btn btn-icon">
           <LogOut size={16} /> Logout
@@ -157,7 +157,7 @@ export default function AdminDashboard() {
                     <span className="slug">/{link.slug}</span>
                     <button 
                       onClick={() => {
-                        navigator.clipboard.writeText(`link.pratheek.shop/${link.slug}`);
+                        navigator.clipboard.writeText(`link.pratheek.app/${link.slug}`);
                         setCopied(link.slug);
                         setTimeout(() => setCopied(null), 2000);
                       }}
@@ -205,7 +205,7 @@ export default function AdminDashboard() {
               
               <label style={{ fontSize: 12, color: '#888' }}>SHORT SLUG</label>
               <div style={{ display: 'flex', alignItems: 'center', marginBottom: 20 }}>
-                <span style={{ color: '#666', marginRight: 10 }}>link.pratheek.shop/</span>
+                <span style={{ color: '#666', marginRight: 10 }}>link.pratheek.app/</span>
                 <input 
                   required 
                   style={{ marginBottom: 0 }}
